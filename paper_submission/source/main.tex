@@ -1,0 +1,31 @@
+\documentclass{article}
+\usepackage{spconf,amsmath,amssymb,graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\title{T2T-Bridge for Thick-to-Thin Infant Brain MRI Reconstruction: Structural Fidelity and Hallucination Risk}
+\name{Ainan Sun$^{1}$, Jiaying Song$^{1}$, Xinju Zhang$^{1}$}
+\address{$^{1}$School of Biomedical Engineering, ShanghaiTech University, Shanghai 201210, China}
+
+\begin{document}
+\ninept
+\maketitle
+
+\begin{abstract}
+Clinical thick-slice infant brain MRI provides high in-plane resolution but limited through-plane detail. T2T-Bridge reconstructs thin-slice volumes by initializing a diffusion bridge at the acquired scan and training it with paired thin-slice targets. The model combines an SSIM-derived structural loss, a segmentation-based Dice loss, and age-conditioned classifier-free guidance. Our Chinese Baby Connectome Project (CBCP) cohort included 115 subjects aged 0--72 months, with 81 assigned to training and 34 to testing. T2T-Bridge achieved the highest SSIM (0.9573) and PSNR (33.3784 dB) among the evaluated configurations. Compared with pix2pix GAN, SSIM was 0.0012 higher and PSNR was 1.2597 dB higher. Both scores were lower in each ablation, and selected examples showed clearer tissue boundaries. These findings indicate improved image similarity on our CBCP test split.
+\end{abstract}
+
+\begin{keywords}
+Infant brain MRI, thick-to-thin reconstruction, super-resolution, diffusion bridge, structural consistency, hallucination risk
+\end{keywords}
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_methods}
+\input{sections/04_experiments_results}
+\input{sections/05_discussion}
+\input{sections/06_conclusion}
+
+\bibliographystyle{IEEEbib}
+\bibliography{references}
+\end{document}

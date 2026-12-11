@@ -1,0 +1,14 @@
+\section{Discussion}
+In our experiments, T2T-Bridge attained the highest PSNR and SSIM on the CBCP test split. Beginning reconstruction from the thick-slice scan supplies subject-specific structure at the source endpoint. Because the compared methods differ in multiple components, these results do not isolate the effect of bridge initialization alone.
+
+Relative to the full configuration, removing structural consistency constraints lowered SSIM by 0.0026 and PSNR by 1.9615 dB. Removing age guidance lowered SSIM by 0.0033 and PSNR by 0.3650 dB. The ablations show different changes across the two metrics. These aggregate results do not identify the anatomical features affected, establish age-specific contrast recovery, or quantify interactions between components. In the absence of run-to-run variability estimates, the stability of the observed differences cannot be determined.
+
+\subsection{Image similarity and anatomical fidelity}
+Pixel-level fidelity concerns errors in corresponding voxel intensities. PSNR summarizes squared intensity error relative to the image dynamic range. Structural similarity compares local luminance, contrast, and structure through SSIM. Perceptual plausibility concerns whether an image looks like a credible infant MRI given features such as tissue contrast and boundary sharpness. Anatomical correctness requires that the location and geometry of those features correspond to the individual infant. A plausible sulcus may be misplaced, and a real sulcus may disappear through smoothing.
+
+The pix2pix GAN comparison illustrates why these criteria matter. The SSIM difference was 0.0012, while PSNR differed by 1.2597 dB. The two methods were therefore close in aggregate structural similarity, with lower aggregate intensity error indicated by the higher PSNR for T2T-Bridge under a common metric protocol. Neither score localizes the errors. The smoother boundaries in the selected pix2pix images and local discrepancies in the conditional diffusion examples illustrate how differences relevant to anatomical interpretation can be obscured by an aggregate score. The prevalence of these discrepancies cannot be inferred from the selected examples.
+
+\subsection{Limitations}
+This evaluation was conducted on a single CBCP test split of 34 subjects. Generalizability to other cohorts, sites, scanners, acquisition protocols, and clinical populations has not been established. Our image-similarity metrics do not directly assess preservation of atypical anatomy or the occurrence of hallucinated structures. Further evaluation with external data, systematic failure analysis, and expert assessment is needed to characterize anatomical fidelity and clinical relevance. Reproducibility is also limited by details not recorded in our study, including loss, guidance, and metric settings.
+
+

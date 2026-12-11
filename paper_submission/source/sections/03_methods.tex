@@ -1,0 +1,98 @@
+\section{Methods}
+\subsection{Problem formulation}
+Let $X_T$ denote the observed thick-slice MRI and $X_0$ the paired thin-slice target. During training, the model learns a conditional reconstruction process between these paired endpoints~\cite{Zhu2025}. At inference, only $X_T$ and the infant age category are available. Unlike a conventional diffusion model that starts from an independent Gaussian sample, T2T-Bridge defines intermediate states along a stochastic bridge connecting $X_T$ and $X_0$ (Fig.~\ref{fig:framework}).
+
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig1_framework.png}
+\caption{T2T-Bridge~\cite{Zhu2025}. (a) Reconstruction traverses the bridge from the thick-slice source to the thin-slice endpoint, with time normalized to $[0,1]$. (b) The diffusion network predicts the residual from $X_t$, $X_T$, age, and time. Residual inversion (Eq.~\ref{eq:x0_est}) yields the target estimate, which receives image and tissue-map supervision. The segmentation network is frozen.}
+\label{fig:framework}
+\end{figure*}
+
+\subsection{Direct thick-to-thin diffusion bridge}
+For a continuous time variable $t\in[0,T]$, the intermediate image is sampled from a Gaussian conditional distribution:
+\begin{equation}
+q(X_t\mid X_0,X_T)=\mathcal{N}(X_t;\mu_t,\Sigma_t),
+\label{eq:bridge}
+\end{equation}
+where
+\begin{equation}
+\begin{aligned}\mu_t &=
+\frac{\bar{\sigma}_t^2}{\bar{\sigma}_t^2+\sigma_t^2}X_0+
+\frac{\sigma_t^2}{\bar{\sigma}_t^2+\sigma_t^2}X_T,\\
+\Sigma_t &=
+\frac{\sigma_t^2\bar{\sigma}_t^2}
+{\sigma_t^2+\bar{\sigma}_t^2}I.\end{aligned}
+\label{eq:bridge_mean_cov}
+\end{equation}
+The variance schedules are defined as
+\begin{equation}
+\sigma_t^2=\int_0^t\beta_\tau\,d\tau,\qquad
+\bar{\sigma}_t^2=\int_t^T\beta_\tau\,d\tau,
+\label{eq:sigma}
+\end{equation}
+Here $\beta_t$ is an increasing linear function and $I$ is the identity matrix. At $t=0$, the mean is $X_0$ and the covariance vanishes. At $t=T$, the mean is $X_T$ and the covariance again vanishes. The nonnegative square roots $\sigma_t$ and $\bar{\sigma}_t$ are the scale factors corresponding to the integrated variances in Eq.~\eqref{eq:sigma}. Thus, the observed scan participates directly in defining the reconstruction path.
+
+The diffusion network receives the concatenation of $X_t$ and $X_T$ along the channel dimension. The age embedding is combined with the time-step embedding and supplied to the network. Let $X_{\mathrm{age}}$ denote the age category supplied to the network. The network $f_\theta$ predicts the normalized residual between the intermediate state and the target:
+\begin{equation}
+\mathcal{L}_{\mathrm{Diff}}=
+\mathbb{E}\left[
+\left\|
+\frac{X_t-X_0}{\sigma_t}
+-f_\theta(X_t,X_T,X_{\mathrm{age}},t)
+\right\|
+\right].
+\label{eq:diff_loss}
+\end{equation}
+The expectation is over paired training samples, bridge states, and training times with $\sigma_t>0$.
+
+
+\subsection{Structural consistency constraints}
+The model estimates the target image directly by inverting the residual prediction:
+\begin{equation}
+\widehat{X}_0=X_t-\sigma_t f_\theta(X_t,X_T,X_{\mathrm{age}},t).
+\label{eq:x0_est}
+\end{equation}
+Structural supervision is applied to $\widehat{X}_0$ against the paired target $X_0$~\cite{Zhu2025}. First, an SSIM-derived structural loss is defined as
+\begin{equation}
+\mathcal{L}_{\mathrm{struct}}(x,y)
+=1-\frac{\sigma_{xy}+C}{\sigma_x\sigma_y+C},
+\label{eq:struct}
+\end{equation}
+where $\sigma_{xy}$ is the covariance between images $x$ and $y$, $\sigma_x$ and $\sigma_y$ are their standard deviations, and $C$ is a stabilizing constant. This loss uses the structure component of SSIM.
+
+Second, a pre-trained brain segmentation network $\mathrm{Seg}(\cdot)$ is kept frozen. Its predictions on the reconstructed image and target are compared with a Dice loss:
+\begin{equation}
+\mathcal{L}_{\mathrm{Dice}}=
+1-\frac{2|\mathrm{Seg}(\widehat{X}_0)\cap\mathrm{Seg}(X_0)|}
+{|\mathrm{Seg}(\widehat{X}_0)|+|\mathrm{Seg}(X_0)|}.
+\label{eq:dice}
+\end{equation}
+The Dice denominator sums the two mask cardinalities, and the numerator is twice the intersection cardinality. The structural-consistency term and total objective are
+\begin{equation}
+\begin{aligned}
+\mathcal{L}_{\mathrm{SC}} &=
+\mathcal{L}_{\mathrm{struct}}+\mathcal{L}_{\mathrm{Dice}},\\
+\mathcal{L} &=
+\lambda\mathcal{L}_{\mathrm{Diff}}+
+(1-\lambda)\mathcal{L}_{\mathrm{SC}}.\end{aligned}
+\label{eq:total}
+\end{equation}
+
+
+\subsection{Age-conditioned contrast guidance}
+Infant brain MRI appearance changes across development, and a single reconstruction mapping may not adequately account for age-related contrast variation. T2T-Bridge incorporates age through classifier-free guidance (CFG). Age in months is partitioned into categorical intervals, and an additional null category represents the absence of age guidance. During training, the age category is replaced by the null category with a certain probability. The age embedding is combined with the time-step embedding, allowing a single network to represent both age-conditioned and age-null residual predictions. Both retain the thick-slice source condition. At inference, classifier-free guidance combines these two predictions to obtain the residual used in Eq.~\eqref{eq:x0_est}.
+
+\subsection{Reverse reconstruction}
+At inference, the bridge is traversed from $t=T$ toward $t=0$. At each selected time step $t>0$, Eq.~\eqref{eq:x0_est} yields $\widehat{X}_0$ from the guided residual. For a subsequent step $p<t$, the state is updated as
+\begin{equation}
+X_p=
+\frac{\sigma_t^2-\sigma_p^2}{\sigma_t^2}\widehat{X}_0+
+\frac{\sigma_p^2}{\sigma_t^2}X_t.
+\label{eq:reverse}
+\end{equation}
+The update interpolates between the current state and the estimated target. At $p=0$, $\sigma_0^2=0$ and the update returns $\widehat{X}_0$.
+
+The study did not specify the residual norm and reduction, training time-step sampling, structural window and constant, loss weight $\lambda$, segmentation architecture and checkpoint, differentiable Dice inputs and class reduction, age-bin boundaries, null-conditioning probability, or inference guidance scale and combination rule.
+

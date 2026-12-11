@@ -1,0 +1,13 @@
+\section{Related Work}
+\subsection{Clinical MRI super-resolution}
+Learning-based super-resolution has been investigated as a way to recover high-resolution information from routine diagnostic MRI. Reliable reconstructions could extend the use of thick-slice scans to downstream morphometric analysis \cite{Liu2021}. However, the acquisition protocols used for routine thick-slice scans and research-oriented thin-slice scans may differ in resolution, contrast, and image characteristics. These differences complicate the assumption that the input is simply a regularly downsampled version of the target.
+
+Implicit neural representations provide a continuous coordinate-based formulation for MRI reconstruction. ArSSR represents an image with an implicit voxel function and supports arbitrary up-sampling scales \cite{Wu2023}. SA-INR further uses local-aware spatial attention and a gradient-guided gating mechanism for arbitrary reduction of MRI slice spacing \cite{Wang2024}. These approaches are relevant to anisotropic MRI reconstruction, but coordinate continuity alone does not remove the need to handle protocol mismatch, infant-specific contrast variation, and subject-level structural fidelity.
+
+\subsection{Direct mapping and diffusion-based reconstruction}
+Feedback-based convolutional super-resolution refines image features iteratively \cite{Li2019}. Pix2pix adds adversarial supervision for paired image translation \cite{Isola2017}. In thick-to-thin MRI, a direct mapping can smooth weak tissue boundaries, while a visually realistic adversarial output can contain fine structures unsupported by the acquisition.
+
+Diffusion methods instead refine an image through a sequence of denoising steps. DDIM provides an efficient implicit sampling process \cite{Song2021}, and SRDiff applies diffusion probabilistic modeling to single-image super-resolution \cite{Li2022}. Conditioning a Gaussian-initialized diffusion model on the acquired image provides subject-specific context during denoising. I2SB instead extends diffusion modeling to a bridge between source and target image distributions, using the degraded image as a structurally informative endpoint \cite{Liu2023}. T2T-Bridge builds on this bridge formulation for infant thick-to-thin reconstruction and further introduces structural consistency constraints and age-conditioned guidance \cite{Zhu2025}.
+
+\subsection{Positioning of T2T-Bridge}
+T2T-Bridge combines a thick-slice-to-thin-slice diffusion bridge with structural supervision of the reconstructed target and age-conditioned guidance. We compare the method with pix2pix GAN, conditional diffusion with DDIM sampling, and I2SB, and use ablations to assess the contributions of structural consistency constraints and age guidance.

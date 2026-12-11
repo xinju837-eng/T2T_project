@@ -1,0 +1,54 @@
+\section{Experiments and Results}
+\subsection{Dataset and preprocessing}
+We evaluated paired thick-slice and thin-slice infant MRI from CBCP. The cohort comprised 115 subjects aged 0--72 months. The nominal resolution was $0.4\times0.4\times5.2~\mathrm{mm}^{3}$ for the diagnostic thick-slice scan and $0.8\times0.8\times0.8~\mathrm{mm}^{3}$ for the thin-slice target. Thick-slice images were resampled and cropped to a unified matrix size of $192\times224\times192$. The thin-slice images were rigidly registered to the thick-slice images, and both image types were skull-stripped.
+
+We randomly partitioned subjects in an age-balanced manner, assigning 81 subjects to training and 34 to testing. We did not use a separate validation cohort; subject-level partition manifests are not included in this report. Acquisition settings beyond the stated resolutions and the specific normalization, interpolation, and registration parameters are not available in our experimental records.
+
+
+
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig2_qualitative_comparison.png}
+\caption{Qualitative comparison on the 24-month sagittal example (top) and 2-month coronal example (bottom). From left to right: thick-slice input, pix2pix GAN, conditional diffusion, T2T-Bridge, and thin-slice ground truth. Red boxes mark the regions shown in the magnified panels~\cite{Zhu2025}.}
+\label{fig:qual}
+\end{figure*}
+
+\subsection{Implementation and comparison methods}
+We implemented the method in PyTorch using an I2SB-based bridge formulation~\cite{Liu2023}. The bridge schedule increased linearly from $\beta_{\min}=10^{-4}$ to $\beta_{\max}=3\times10^{-4}$ over 1,000 time steps. Inference used 80 time steps. Adam optimization was performed with a learning rate of $5\times10^{-4}$. Training took three days on two NVIDIA A100 GPUs, each with 40 GB of memory. We did not record the batch size, Adam momentum parameters, random seed, number of optimization updates, or exact inference indices.
+
+We compared pix2pix GAN, conditional diffusion with DDIM sampling (labeled Conditional diffusion in Table~\ref{tab:quant}), and I2SB. We also evaluated two ablations: T2T-Bridge without structural consistency constraints (w/o SCC) and without age guidance (w/o Age). We assessed performance using peak signal-to-noise ratio (PSNR) and structural similarity index measure (SSIM). We did not record baseline configurations or the metric data range, evaluation region, and aggregation procedures.
+
+
+\subsection{Quantitative results}
+Table~\ref{tab:quant} summarizes our quantitative comparison. T2T-Bridge achieved the highest SSIM (0.9573) and PSNR (33.3784 dB) among the compared methods.
+
+\begin{table}[t]
+\centering
+\caption{Quantitative results on the CBCP test split.}
+\label{tab:quant}
+\small
+\begin{tabular}{lcc}
+\toprule
+Method & SSIM & PSNR (dB)\\
+\midrule
+pix2pix GAN & 0.9561 & 32.1187\\
+Conditional diffusion & 0.9309 & 28.0031\\
+I2SB & 0.9441 & 30.6628\\
+T2T-Bridge w/o SCC & 0.9547 & 31.4169\\
+T2T-Bridge w/o Age & 0.9540 & 33.0134\\
+\textbf{T2T-Bridge} & \textbf{0.9573} & \textbf{33.3784}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Compared with conditional diffusion, T2T-Bridge scored 0.0264 higher in SSIM (2.84\% relative) and 5.3753 dB higher in PSNR. The corresponding differences were 0.0132 and 2.7156 dB versus I2SB, and 0.0012 and 1.2597 dB versus pix2pix GAN. These differences are descriptive; we did not record the number of runs or uncertainty estimates.
+
+
+\subsection{Qualitative comparison}
+Figure~\ref{fig:qual} shows two representative examples from our test set: a 24-month sagittal view and a 2-month coronal view. In our comparison, pix2pix GAN produced overly smooth images, with blurred brain boundaries and sulci; the issue was particularly apparent in the 2-month example, where gray- and white-matter regions became difficult to distinguish. Conditional diffusion produced visually realistic images, but we observed several fine structures that were inconsistent with the thin-slice target. The comparison does not isolate initialization as the cause of these discrepancies. T2T-Bridge retained structural details more clearly and produced contrast closer to the target in these selected examples.
+
+These representative cases illustrate local differences in appearance; they do not quantify the frequency or severity of such discrepancies across the test cohort.
+
+
+
